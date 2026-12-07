@@ -43,20 +43,20 @@ class Snowflake:
         self.x = random.uniform(0, WIDTH)
         self.y = random.uniform(0, HEIGHT) if random_y else random.uniform(-20, -6)
         self.radius = random.randint(2, 5)
-        self.speed_y = 0.4 + (self.radius * 0.25) + random.uniform(0, 0.3)
-        self.drift_phase = random.uniform(0, math.tau)
-        self.drift_speed = random.uniform(0.02, 0.05)
-        self.drift_amp = random.uniform(0.2, 0.6)
+        self.speed_y = 0.9 + (self.radius * 0.25) + random.uniform(0, 0.3)
+        # self.drift_phase = random.uniform(0, math.tau)
+        # self.drift_speed = random.uniform(0.02, 0.05)
+        # self.drift_amp = random.uniform(0.2, 0.6)
 
     def update(self):
         self.y += self.speed_y
-        self.drift_phase += self.drift_speed
-        self.x += math.sin(self.drift_phase) * self.drift_amp
+        # self.drift_phase += self.drift_speed
+        # self.x += math.sin(self.drift_phase) * self.drift_amp
 
-        if self.x < -self.radius:
-            self.x += WIDTH + self.radius * 2
-        elif self.x >= WIDTH + self.radius:
-            self.x -= WIDTH + self.radius * 2
+        # if self.x < -self.radius:
+        #     self.x += WIDTH + self.radius * 2
+        # elif self.x >= WIDTH + self.radius:
+        #     self.x -= WIDTH + self.radius * 2
 
         if self.y - self.radius > HEIGHT:
             self.reset(random_y=False)
