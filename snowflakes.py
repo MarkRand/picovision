@@ -1,60 +1,118 @@
-from picographics import PicoGraphics, PEN_RGB555
+import math
 import random
+from picographics import PEN_RGB888
+from picovision import PicoVision
 
-# Constants to play with
-NUMBER_OF_SNOWFLAKES = 200
+WIDTH, HEIGHT = 320, 240
+display = PicoVision(PEN_RGB888, WIDTH, HEIGHT)
 
-# Set up our display
-graphics = PicoGraphics(pen_type=PEN_RGB555, width=640, height=480)
+# 1. Pre-create the dark blue vertical gradient palette (one pen per scanline)
+sky_pens = []
+for y in range(HEIGHT):
+    t = y / (HEIGHT - 1)
+    r = round(2 + 12 * t)
+    g = round(6 + 28 * t)
+    b = round(24 + 62 * t)
+    sky_pens.append(display.create_pen(r, g, b))
 
-WIDTH, HEIGHT = graphics.get_bounds()
+# Draw the full sky ONCE into BOTH front and back buffers
+for _ in range(2):
+    for y in range(HEIGHT):
+        display.set_pen(sky_pens[y])
+        display.pixel_span(0, y, WIDTH)
+    display.update()
 
-BLACK = graphics.create_pen(0, 0, 0)
-WHITE = graphics.create_pen(255, 255, 255)
-
-snowflakes = []
-
-
-def new_snowflake():
-    # Create a new SNOWFLAKE, with initial x, y, and size
-    snowflake = [
-        # x
-        random.randint(0, WIDTH),
-        # y
-        random.randint(0, HEIGHT),
-        # radius
-        random.randint(1, 5),
-        # speed
-        random.randint(10, 20) / 5,
-    ]
-    return snowflake
+# 2. Pre-create a white-to-pale-blue radial gradient palette for the snowflakes
+SNOW_LEVELS = 8
+snow_pens = []
+for i in range(SNOW_LEVELS):
+    t = i / (SNOW_LEVELS - 1)
+    r = int(150 + 105 * t)
+    g = int(195 + 60 * t)
+    b = 255
+    snow_pens.append(display.create_pen(r, g, b))
 
 
-for i in range(0, NUMBER_OF_SNOWFLAKES):
-    snowflakes.append(new_snowflake())
+class Snowflake:
+    def __init__(self, start_random_y=True):
+        # Track the exact (x, y, radius) last drawn into each of the two buffers
+        self.drawn = [None, None]
+        self.reset(start_random_y)
 
+    def reset(self, random_y=False):
+        self.x = random.uniform(0, WIDTH)
+        self.y = random.uniform(0, HEIGHT) if random_y else random.uniform(-20, -6)
+        self.radius = random.randint(2, 5)
+        self.speed_y = 0.4 + (self.radius * 0.25) + random.uniform(0, 0.3)
+        self.drift_phase = random.uniform(0, math.tau)
+        self.drift_speed = random.uniform(0.02, 0.05)
+        self.drift_amp = random.uniform(0.2, 0.6)
+
+    def update(self):
+        self.y += self.speed_y
+        self.drift_phase += self.drift_speed
+        self.x += math.sin(self.drift_phase) * self.drift_amp
+
+        if self.x < -self.radius:
+            self.x += WIDTH + self.radius * 2
+        elif self.x >= WIDTH + self.radius:
+            self.x -= WIDTH + self.radius * 2
+
+        if self.y - self.radius > HEIGHT:
+            self.reset(random_y=False)
+
+    def erase_old(self, buf):
+        # Restore only the exact square where this flake was last drawn on this buffer
+        prev = self.drawn[buf]
+        if prev is None:
+            return
+
+        ox, oy, r = prev
+        y_start = max(0, oy - r)
+        y_end = min(HEIGHT - 1, oy + r)
+        x_start = max(0, ox - r)
+        x_end = min(WIDTH - 1, ox + r)
+        span_width = x_end - x_start + 1
+
+        if span_width > 0:
+            for row in range(y_start, y_end + 1):
+                display.set_pen(sky_pens[row])
+                display.pixel_span(x_start, row, span_width)
+
+        self.drawn[buf] = None
+
+    def draw(self, buf):
+        cx = int(self.x)
+        cy = int(self.y)
+        r = self.radius
+
+        if r <= 2:
+            display.set_pen(snow_pens[3])
+            display.circle(cx, cy, r)
+            display.set_pen(snow_pens[-1])
+            display.pixel(cx, cy)
+        else:
+            for step in range(r, 0, -1):
+                ratio = 1.0 - ((step - 1) / (r - 1))
+                pen_idx = int(ratio * (SNOW_LEVELS - 1))
+                display.set_pen(snow_pens[pen_idx])
+                display.circle(cx, cy, step)
+
+        self.drawn[buf] = (cx, cy, r)
+
+
+flakes = [Snowflake(start_random_y=True) for _ in range(100)]
+
+buf = 0
 while True:
-    graphics.set_pen(BLACK)
-    graphics.clear()
-    graphics.set_pen(WHITE)
-    for i in range(0, NUMBER_OF_SNOWFLAKES):
-        # Load a SNOWFLAKE from the SNOWFLAKEs list
-        s = snowflakes[i]
+    # 1. Erase all old flake bounding boxes on the current back buffer first
+    for flake in flakes:
+        flake.erase_old(buf)
 
-        # Update x
-        # s[0] = s[0] * s[2]
+    # 2. Update positions and draw all new flakes onto the current back buffer
+    for flake in flakes:
+        flake.update()
+        flake.draw(buf)
 
-        # Update y
-        # s[1] = s[1] * s[3]
-        s[1] = s[1] + s[3]
-
-        if s[1] > HEIGHT:
-            # This SNOWFLAKE has fallen off the screen
-            # Replace it with a new one
-            s = new_snowflake()
-
-        # Save the updated SNOWFLAKE to the list
-        snowflakes[i] = s
-
-        graphics.circle(int(s[0]), int(s[1]), int(s[2]))
-    graphics.update()
+    display.update()
+    buf ^= 1
