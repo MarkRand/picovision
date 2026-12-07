@@ -152,7 +152,9 @@ class FakePicoServer:
     def open_client(self, port: str, baudrate: int = 115200) -> _SocketSerialConnection:
         server_sock, client_sock = socket.socketpair(socket.AF_UNIX, socket.SOCK_STREAM)
         self._server_sockets.append(server_sock)
-        t = threading.Thread(target=self._serve_socket, args=(server_sock,), daemon=True)
+        t = threading.Thread(
+            target=self._serve_socket, args=(server_sock,), daemon=True
+        )
         self._threads.append(t)
         t.start()
         return _SocketSerialConnection(client_sock, port=port)
@@ -317,7 +319,9 @@ class EndToEndCopyTests(unittest.TestCase):
 
         buf = io.StringIO()
         with (
-            mock.patch.object(pico_copy, "SerialConnection", side_effect=self.server.open_client),
+            mock.patch.object(
+                pico_copy, "SerialConnection", side_effect=self.server.open_client
+            ),
             redirect_stdout(buf),
         ):
             rc = pico_copy.main(
@@ -325,7 +329,9 @@ class EndToEndCopyTests(unittest.TestCase):
             )
         self.assertEqual(rc, 0)
 
-        self.assertEqual((self.pico_root / "main.py").read_text(encoding="utf-8"), script_text)
+        self.assertEqual(
+            (self.pico_root / "main.py").read_text(encoding="utf-8"), script_text
+        )
         self.assertEqual(
             (self.pico_root / "assets" / "sprite.bin").read_bytes(), binary_payload
         )
@@ -337,7 +343,9 @@ class EndToEndCopyTests(unittest.TestCase):
         # Delete /assets recursively via --rm
         buf2 = io.StringIO()
         with (
-            mock.patch.object(pico_copy, "SerialConnection", side_effect=self.server.open_client),
+            mock.patch.object(
+                pico_copy, "SerialConnection", side_effect=self.server.open_client
+            ),
             redirect_stdout(buf2),
         ):
             rc2 = pico_copy.main(
@@ -429,7 +437,9 @@ class TerminalEchoTests(unittest.TestCase):
         stream = pico_terminal._TimestampStream(out_buf, timestamps=False)
         conn = _SocketSerialConnection(host_side, "/dev/cu.usbmodemFAKE")
         try:
-            with mock.patch.object(pico_terminal, "_configure_raw_stdin", return_value=None):
+            with mock.patch.object(
+                pico_terminal, "_configure_raw_stdin", return_value=None
+            ):
                 user_exited = pico_terminal._session_loop(
                     conn=conn,  # type: ignore[arg-type]
                     out_stream=stream,

@@ -61,7 +61,9 @@ def _walk_directory(root: Path, include_hidden: bool) -> list[Path]:
     files: list[Path] = []
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = sorted(
-            d for d in dirnames if not _should_skip_name(d, is_dir=True, include_hidden=include_hidden)
+            d
+            for d in dirnames
+            if not _should_skip_name(d, is_dir=True, include_hidden=include_hidden)
         )
         for fname in sorted(filenames):
             if _should_skip_name(fname, is_dir=False, include_hidden=include_hidden):
@@ -334,7 +336,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.list_ports:
         return _print_ports()
 
-    if not args.sources and not args.list and not args.rm and not args.reset and not args.terminal:
+    if (
+        not args.sources
+        and not args.list
+        and not args.rm
+        and not args.reset
+        and not args.terminal
+    ):
         parser.print_help()
         return 1
 

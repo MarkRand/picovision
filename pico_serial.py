@@ -88,9 +88,8 @@ def list_candidate_ports() -> list[PortInfo]:
             manufacturer = getattr(info, "manufacturer", None) or ""
             product = getattr(info, "product", None) or ""
             combined = f"{desc} {manufacturer} {product}".lower()
-            is_pico = (
-                info.vid in PICO_VIDS
-                or any(kw in combined for kw in PICO_KEYWORDS)
+            is_pico = info.vid in PICO_VIDS or any(
+                kw in combined for kw in PICO_KEYWORDS
             )
             # Only include likely USB serial ports unless it's explicitly a Pico
             is_usb = (
@@ -199,10 +198,14 @@ class _PosixSerial:
             # Raw 8N1 serial settings
             attrs[0] = 0  # iflag: no input processing / no XON-XOFF
             attrs[1] = 0  # oflag: no output processing
-            cflag_clear = termios.CSIZE | termios.PARENB | termios.PARODD | termios.CSTOPB
+            cflag_clear = (
+                termios.CSIZE | termios.PARENB | termios.PARODD | termios.CSTOPB
+            )
             if hasattr(termios, "CRTSCTS"):
                 cflag_clear |= termios.CRTSCTS
-            attrs[2] = (attrs[2] & ~cflag_clear) | termios.CS8 | termios.CREAD | termios.CLOCAL
+            attrs[2] = (
+                (attrs[2] & ~cflag_clear) | termios.CS8 | termios.CREAD | termios.CLOCAL
+            )
             attrs[3] = 0  # lflag: non-canonical, no echo, no signals
             speed = _baudrate_constant(self.baudrate)
             attrs[4] = speed  # ispeed
@@ -270,7 +273,9 @@ class _PosixSerial:
             try:
                 _, writable, _ = select.select([], [fd], [], remaining)
             except (OSError, ValueError) as exc:
-                raise SerialDisconnectedError(f"Serial write wait failed: {exc}") from exc
+                raise SerialDisconnectedError(
+                    f"Serial write wait failed: {exc}"
+                ) from exc
             if not writable:
                 continue
             try:

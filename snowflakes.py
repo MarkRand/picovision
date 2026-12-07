@@ -19,14 +19,14 @@ def new_snowflake():
     # Create a new SNOWFLAKE, with initial x, y, and size
     snowflake = [
         # x
-        random.randint(0, WIDTH), 
+        random.randint(0, WIDTH),
         # y
-        0, 
+        random.randint(0, HEIGHT),
         # radius
-        random.randint(1, 5), 
-        # speed 
-        random.randint(10, 20) / 5
-        ]
+        random.randint(1, 5),
+        # speed
+        random.randint(10, 20) / 5,
+    ]
     return snowflake
 
 

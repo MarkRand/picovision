@@ -73,9 +73,7 @@ def _configure_raw_stdin(fd: int) -> list:
         | termios.ISTRIP
     )
     # Disable local echo, canonical line buffering, and signal keys (Ctrl-C/Z)
-    new_attrs[3] &= ~(
-        termios.ECHO | termios.ICANON | termios.ISIG | termios.IEXTEN
-    )
+    new_attrs[3] &= ~(termios.ECHO | termios.ICANON | termios.ISIG | termios.IEXTEN)
     new_attrs[6][termios.VMIN] = 1
     new_attrs[6][termios.VTIME] = 0
     termios.tcsetattr(fd, termios.TCSADRAIN, new_attrs)
@@ -182,7 +180,9 @@ def run_terminal(
         try:
             resolved_port = find_pico_port(port)
         except PicoNotFoundError as exc:
-            if not reconnect or (first_attempt and port is None and "Multiple USB" in str(exc)):
+            if not reconnect or (
+                first_attempt and port is None and "Multiple USB" in str(exc)
+            ):
                 print(str(exc), file=sys.stderr)
                 return 1
             if not waiting_notice_shown:
