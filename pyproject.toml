@@ -1,0 +1,20 @@
+[project]
+name = "picovision-tools"
+version = "0.1.0"
+description = "Lightweight USB serial terminal and file uploader for Raspberry Pi Pico / Pimoroni PicoVision (MicroPython)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pyserial>=3.5",
+]
+
+[project.scripts]
+pico-terminal = "pico_terminal:main"
+pico-copy = "pico_copy:main"
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["pico_serial", "pico_terminal", "pico_copy"]
